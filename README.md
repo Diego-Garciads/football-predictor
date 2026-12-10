@@ -1,117 +1,81 @@
-# ⚽ Football Match Predictor
+Football Match Predictor
 
-Machine learning project for predicting football match outcomes using historical data from five major European leagues.
+Predicts the outcome of a football match (home win, draw or away win) from pre-match statistics, using one full season of the five major European leagues. Includes an interactive Streamlit app.
 
-The project collects historical match data, builds pre-match features based only on information available before each match, trains a classification model, and provides an interactive Streamlit application for making predictions.
+Result: 48.4% accuracy on a held-out test set, +5.7 points over the "always predict home win" baseline (42.7%), with better-calibrated probabilities than the class-frequency baseline (log loss 1.046 vs 1.078).
 
-> This is an educational and experimental project. The predictions should not be interpreted as betting advice.
+Educational project. Predictions are not betting advice.
 
----
+Data
+Source: football-data.org API
+Coverage: 2025-26 season (15 Aug 2025 – 24 May 2026), 1,752 matches
+Leagues: La Liga (380), Premier League (380), Serie A (380), Bundesliga (306), Ligue 1 (306)
+Features
 
-## 📌 Project Overview
+Every feature is computed only from matches played before the one being predicted, processing the season in chronological order to avoid data leakage.
 
-The objective of this project is to explore how machine learning can be applied to football match prediction.
+Feature	Description
+points_per_game_difference	Home team PPG minus away team PPG so far
+form_difference	Difference in recent form
+attack_difference	Difference in goals scored per game
+defense_difference	Difference in goals conceded per game
+rest_difference	Difference in rest days since the previous match
+elo_difference	Difference in Elo rating
+Model and evaluation
+Model: Logistic Regression on standardized features (StandardScaler)
+Split: chronological, not random — 64% train, 16% validation, 20% test (351 matches). Football is a time-dependent problem, so a random split would leak future information into training.
+Draw threshold: the model rarely predicts draws by default, so a probability threshold for draws was tuned on the validation set only.
+Results on the test set
+Model	Accuracy	Log loss
+Always predict home win	42.7%	—
+Class frequencies from training set	—	1.078
+Logistic Regression	48.4%	1.046
 
-The model predicts one of three possible outcomes:
+Confusion matrix (rows = actual, columns = predicted):
 
-- 🏠 Home win
-- 🤝 Draw
-- ✈️ Away win
+	Away win	Draw	Home win
+Away win	58	0	50
+Draw	36	1	56
+Home win	37	2	111
+Limitations
+Draws are almost never predicted (1 of 93 correct). This is a known difficulty in football prediction: draws are rarely the single most likely outcome, even when they are fairly likely.
+One season only. Early-season matches have little history to build features from (cold start).
+No odds data. Bookmaker odds are the usual benchmark for this task and are not included yet.
+Next steps
+Train on several seasons and handle the early-season cold start
+Compare against bookmaker implied probabilities
+Add a calibration plot and the Brier score
+Try gradient boosting models (e.g. LightGBM)
+Project structure
+data/
+  matches.csv        Raw match data
+  features.csv       Pre-match features
+src/
+  get_data.py        Downloads matches from the API
+  features.py        Builds pre-match features chronologically
+  model.py           Trains and evaluates the model
+  predict.py         Prediction logic used by the app
+  app.py             Streamlit application
+How to run
+bash
+git clone https://github.com/Diego-Garciads/football-predictor.git
+cd football-predictor
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 
-The project was developed as a learning project focused on data collection, feature engineering, machine learning, model evaluation and deployment through a simple web application.
+To download fresh data, create a .env file with your free football-data.org API key:
 
----
+FOOTBALL_DATA_API_KEY=your_key_here
 
-## 📊 Dataset
+Then:
 
-The data is obtained from the [football-data.org](https://www.football-data.org/) API.
+bash
+python src/get_data.py     # optional: the repo already includes the data
+python src/features.py
+python src/model.py        # prints evaluation metrics
+streamlit run src/app.py   # launches the app
+Tech stack
 
-The project uses matches from five European leagues:
-
-- Spanish La Liga
-- English Premier League
-- German Bundesliga
-- Italian Serie A
-- French Ligue 1
-
-The data includes information such as:
-
-- Match date
-- Home team
-- Away team
-- Match winner
-- Home goals
-- Away goals
-- Matchday
-- Competition
-
----
-
-## ⚙️ Feature Engineering
-
-The model uses information that was available before each match.
-
-The main features are:
-
-- **Points per game difference**
-- **Recent form difference**
-- **Attacking performance difference**
-- **Defensive performance difference**
-- **Rest days difference**
-- **Elo rating difference**
-
-Historical information is processed chronologically so that future match information is not used when creating features for previous matches.
-
----
-
-## 🤖 Model
-
-The final model is a **Logistic Regression classifier**.
-
-Before training, numerical features are standardized using `StandardScaler`.
-
-The data is divided chronologically into:
-
-- 64% training
-- 16% validation
-- 20% testing
-
-A chronological split is used instead of a random split because football prediction is a time-dependent problem.
-
-The model was also compared against a simple majority-class baseline.
-
----
-
-## 📈 Results
-
-The final model achieved approximately:
-
-**48.4% accuracy on the test set.**
-
-This result should be interpreted carefully.
-
-The model performs substantially better at identifying home wins than draws, while draw prediction remains a major weakness.
-
-The results show that predicting football outcomes is a difficult problem and that relatively simple historical features are not sufficient to produce highly accurate predictions.
-
-The purpose of this project is therefore primarily educational rather than predictive performance.
-
----
-
-## 🌐 Interactive Application
-
-The project includes a Streamlit web application.
-
-Users can:
-
-1. Select a home team.
-2. Select an away team.
-3. Generate a prediction.
-4. See the estimated probability of each outcome.
-
-The application also includes information about the model and its limitations.
-
-To launch the application:
-
-```bash
+Python · pandas · scikit-learn · Streamlit · football-data.org API
 streamlit run src/app.py
